@@ -1781,3 +1781,9 @@ The following remain deliberate limits, not unfinished milestones:
 Delivered milestones, migration evidence, bake-off measurements, and superseded delivery checklists
 are preserved in [the completed milestone archive](docs/archive/spec-milestones.md). The current
 provider catalog and configured runtime settings take precedence over historical model availability.
+
+## Outreach demo
+
+The demo uses a distinct brand palette on both the applicant and committee surfaces so visitors
+can tell it apart from Penta’s live site. Deployment configuration selects the demo palette.
+Each surface also identifies itself in text as a demo with fictional applications.
