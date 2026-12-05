@@ -1784,7 +1784,6 @@ provider catalog and configured runtime settings take precedence over historical
 
 ## Outreach demo
 
-The demo uses a distinct brand palette on both the applicant and committee surfaces so visitors
-can tell it apart from Penta’s live site. Deployment configuration selects the demo palette.
-Both surfaces display the configured fictional co-op name on every page, such as
-“Demo Fictional Co-op.”
+The demo deployment configures a fictional co-op identity and a distinct brand palette. The
+applicant and committee interfaces use that identity wherever they already display co-op branding,
+including the existing headers and titles.
