@@ -1786,4 +1786,5 @@ provider catalog and configured runtime settings take precedence over historical
 
 The demo uses a distinct brand palette on both the applicant and committee surfaces so visitors
 can tell it apart from Penta’s live site. Deployment configuration selects the demo palette.
-Each surface also identifies itself in text as a demo with fictional applications.
+Both surfaces display the configured fictional co-op name on every page, such as
+“Demo Fictional Co-op.”
