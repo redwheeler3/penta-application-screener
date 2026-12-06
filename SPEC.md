@@ -1784,10 +1784,27 @@ provider catalog and configured runtime settings take precedence over historical
 
 ## Outreach demo
 
-The demo deployment configures a fictional co-op identity and a distinct brand palette. The
-applicant and committee interfaces use that identity wherever they already display co-op branding,
-including the existing headers and titles.
+The outreach demo also rehearses the setup and operation of a standalone deployment for another
+co-op. The first deliverable is a local walkthrough. The hosted demo uses this repository and
+Dockerfile with its own Fly configuration, app, hostname, SQLite volume, and credentials.
 
-The demo rehearses a standalone co-op deployment with its own Fly app and SQLite volume. It uses
-a separate instance of the existing Fly watchdog with a demo-scoped Fly token and independent
-alert and recovery state.
+The deployment settings supply the co-op identity, public links, and brand palette. They default
+to Penta’s current values. The demo selects a fictional identity and a distinct palette for the
+existing applicant and committee branding, including headers and titles.
+
+Start locally from a snapshot of the existing synthetic database. Use its closed two-bedroom
+opening and verify that the saved screening and ranking still work. Preserve the opening’s pool
+when reusing scores. The hosted database starts with verified fictional records and their reusable
+results, plus fictional vacancy subscriptions. Provision fresh demo reviewer access. The
+walkthrough shows Penta’s public vacancy signup form, then the matching subscriber preview in
+the demo.
+
+Allowlisted demo reviewers sign in with Google and can review eligibility, see the evidence behind
+flags, and adjust ranking criteria. Give them a sample tier layout so there is a useful shortlist
+on first sign-in. The hosted demo captures email and disables public application submissions,
+vacancy signup, and new AI runs at the server.
+
+Deploy a separate instance of the existing Fly watchdog with a demo-scoped token and independent
+alert and recovery state. Before sharing the site, verify the reviewer walkthrough and demo
+restrictions end to end. Confirm the watchdog can observe the idle demo without waking it and
+that alerts and recovery target the demo app.
