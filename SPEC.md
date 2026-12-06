@@ -1786,7 +1786,8 @@ provider catalog and configured runtime settings take precedence over historical
 
 The outreach demo also rehearses the setup and operation of a standalone deployment for another
 co-op. The first deliverable is a local walkthrough. The hosted demo uses this repository and
-Dockerfile with its own Fly configuration, app, hostname, SQLite volume, and credentials.
+Dockerfile with its own Fly configuration, app, SQLite volume, and credentials. The demo provides
+separate links to the committee screener and the applicant form on that app.
 
 The deployment settings supply the co-op identity, public links, and brand palette. They default
 to Penta’s current values. The demo selects a fictional identity and a distinct palette for the
