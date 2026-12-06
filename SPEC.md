@@ -1787,3 +1787,7 @@ provider catalog and configured runtime settings take precedence over historical
 The demo deployment configures a fictional co-op identity and a distinct brand palette. The
 applicant and committee interfaces use that identity wherever they already display co-op branding,
 including the existing headers and titles.
+
+The demo rehearses a standalone co-op deployment with its own Fly app and SQLite volume. It uses
+a separate instance of the existing Fly watchdog with a demo-scoped Fly token and independent
+alert and recovery state.
