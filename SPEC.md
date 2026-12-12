@@ -1758,8 +1758,10 @@ whose inputs it has captured. See [deployment guidance](docs/deploy.md) and
 [watchdog operations](ops/fly-watchdog/README.md).
 
 Production deployment is an explicit `fly deploy --remote-only` operator action; pushing Git does
-not release. The watchdog observes Fly's Machines API without waking the website. It restarts a
-started Machine only for an explicitly critical service check, confirms host/lookup outages across
+not release. Production and its primary SQLite volume run in Ashburn, Virginia (`iad`). Penta's
+Privacy Officer approved the return from Toronto on 2026-12-11 after Fly announced it would close
+its Toronto region. The watchdog observes Fly's Machines API without waking the website. It restarts
+a started Machine only for an explicitly critical service check, confirms host/lookup outages across
 observations, persists notification/recovery state, and honours its pause switch. A single Machine
 is not highly available; host loss still requires operational recovery. The archived M19 record
 retains the full decision table and historical verification.

@@ -146,7 +146,7 @@ secrets exist. If it offers to create a Postgres/Redis, decline — we use SQLit
 ### 2. Create the persistent volume
 
 ```
-fly volumes create screener_data --region yyz --size 1
+fly volumes create screener_data --region iad --size 1
 ```
 Matches `[[mounts]] source = "screener_data"` in `fly.toml`, mounted at
 `/app/backend/data`. 1 GB is far more than the ~20 MB DB needs (~$0.15/mo).
@@ -309,7 +309,7 @@ the Machine always on cannot fix that failure. Check [Fly's status page](https:/
 and `flyctl incidents hosts list`, then inspect `flyctl machine list --json` and
 `flyctl volumes list --json`. A global incident may be absent from the app-specific incident list.
 
-For a sustained host outage, prepare a separate encrypted Toronto volume from the newest
+For a sustained host outage, prepare a separate encrypted Ashburn volume from the newest
 snapshot and validate its database before changing production. Obtain explicit approval for
 the snapshot timestamp and possible lost writes before switching traffic. Preserve the original
 volume for reconciliation when its host returns; never attach two independent SQLite copies
@@ -392,7 +392,7 @@ fly volumes snapshots create <volume-id>    # on-demand, e.g. before a big chang
 ```
 Restore by creating a new volume from a snapshot, then attaching it:
 ```
-fly volumes create screener_data --snapshot-id <snap-id> --region yyz --size 1
+fly volumes create screener_data --snapshot-id <snap-id> --region iad --size 1
 ```
 
 ### Restore-drill evidence
@@ -418,11 +418,26 @@ vacancy subscriptions.
 Both production hostnames and the database-backed `/health` endpoint returned HTTP 200. The
 authenticated committee UI rendered all 233 applications. A controlled public vacancy subscription
 was created, read through the authenticated admin API, deleted, and confirmed absent with the
-original 1,592-row count restored. The Ashburn Machine and volume were then destroyed; Toronto is the
-only production Machine and volume and retains the 30-day scheduled-snapshot policy.
+original 1,592-row count restored. The original Ashburn Machine and volume were then destroyed.
+Toronto was the sole production region until the December return to Ashburn.
 
-Fly stores backup copies and hosted operational telemetry in the United States. Toronto therefore
-describes the live Machine and primary database location, not an all-data-residency guarantee.
+Fly stored backup copies and hosted operational telemetry in the United States during the Toronto
+deployment.
+
+### Ashburn region move evidence
+
+On 2026-12-11 (Pacific time), production returned to Ashburn (`iad`) ahead of
+[Fly's Toronto region closure](https://community.fly.io/t/2027-region-consolidation/29308), with
+approval from Penta's Privacy Officer. Toronto was cordoned and gracefully
+stopped before taking a snapshot and forking the encrypted volume to Ashburn. The replacement
+Machine used the same application image. SQLite integrity and foreign-key checks passed, and its
+schema revision and counts for applications, submissions, drafts, and vacancy subscriptions matched
+Toronto. Both production hostnames and their database-backed `/health` endpoints returned HTTP 200.
+The public openings API responded and both Google sign-in entry points redirected as expected.
+Fly Proxy restarted the cordoned Toronto Machine once after the fork. Its database counts still
+matched the cutover baseline, and it was stopped again before removal. After verifying a completed
+pre-cutover snapshot and a fresh Ashburn snapshot, the Toronto Machine and volume were removed with
+operator approval. The Ashburn volume retains 30-day scheduled snapshots.
 
 Production recovery intentionally restores the selected snapshot as-is. There is no separate
 cross-snapshot deletion-ledger reconciliation: a restore can therefore reintroduce applicant data
