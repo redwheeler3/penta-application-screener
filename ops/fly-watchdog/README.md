@@ -18,12 +18,12 @@ It calls the Fly Machines API only; it never sends an HTTP request to Penta.
   host raises an operator alert after two unavailable observations, even when the Machine
   was suspended. The observations normally occur 30 seconds apart. Fly returns partial
   metadata in `incomplete_config` for unavailable hosts; that metadata identifies the app
-  Machine. Multiple matching Machines raise an immediate configuration alert.
+  Machine.
 - A host outage cannot be repaired by restarting its Machine. Its local database volume is
   also unavailable: check Fly incidents/support, then choose between waiting for the host and
   an approved snapshot restore. The watchdog never restores a database automatically.
 - A Machine lookup that times out, loses its response body in transit, returns a transient HTTP
-  failure, or returns no matching app Machine is retried once after one second.
+  failure, or returns anything other than one matching app Machine is retried once after one second.
   Alert only after two consecutive polls exhaust those retries; a successful lookup clears an
   unannounced failure silently. Send one alert per continuous lookup outage and one recovery
   message after two successful lookups. Lookup recovery confirms monitoring visibility, not

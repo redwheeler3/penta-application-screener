@@ -141,12 +141,12 @@ describe("watchdog alarms", () => {
     expect(alerts()).toHaveLength(1);
   });
 
-  it.each(["timeout", "HTTP 503", "no app Machine among 0 Machine records"])("announces persistent lookup failure once: %s", async (failure) => {
+  it.each(["timeout", "HTTP 503", "found 0 among 0 Machine records"])("announces persistent lookup failure once: %s", async (failure) => {
     vi.useFakeTimers();
     const { instance, createInstance, control, fetch, alerts, storage } = watchdog([suspended]);
     if (failure === "timeout") control.lookupError = new Error("The operation was aborted due to timeout");
     if (failure === "HTTP 503") control.lookupStatus = 503;
-    if (failure === "no app Machine among 0 Machine records") control.machines = [];
+    if (failure === "found 0 among 0 Machine records") control.machines = [];
     const startedAt = Date.now();
     await failedLookupPoll(instance);
     expect(alerts()).toEqual([]);
@@ -186,24 +186,29 @@ describe("watchdog alarms", () => {
     expect(alerts()).toEqual([]);
   });
 
-  it("retries an empty Machine list without alerting when the app Machine reappears", async () => {
+  it.each([
+    ["empty", []],
+    ["duplicate", [suspended, { ...suspended, id: "other" }]],
+  ])("retries %s lookup results and stays quiet when it finds one Machine", async (_description, machines) => {
     vi.useFakeTimers();
     const { instance, fetch, alerts } = watchdog([suspended]);
-    fetch.mockResolvedValueOnce(Response.json([]));
+    fetch.mockResolvedValueOnce(Response.json(machines));
     await failedLookupPoll(instance);
     expect(fetch.mock.calls.filter(([url]) => url.endsWith("/machines"))).toHaveLength(2);
     expect(alerts()).toEqual([]);
   });
 
-  it("alerts immediately when multiple app Machines match and leaves them alone", async () => {
+  it("confirms persistent duplicate matches before alerting and leaves both Machines alone", async () => {
+    vi.useFakeTimers();
     const unhealthy = { ...suspended, state: "started", checks: [{ status: "critical" }] };
     const { instance, fetch, alerts } = watchdog([unhealthy, { ...unhealthy, id: "other" }]);
-    await instance.alarm();
-    expect(fetch.mock.calls.filter(([url]) => url.endsWith("/machines"))).toHaveLength(1);
+    await failedLookupPoll(instance);
+    expect(alerts()).toEqual([]);
+    await failedLookupPoll(instance);
+    expect(fetch.mock.calls.filter(([url]) => url.endsWith("/machines"))).toHaveLength(4);
     expect(fetch.mock.calls.some(([url]) => url.endsWith("/restart"))).toBe(false);
-    expect(alerts()).toEqual([
-      "Fly watchdog: Expected one Fly app machine; found 2. Check Fly production configuration.",
-    ]);
+    expect(alerts()).toHaveLength(1);
+    expect(alerts()[0]).toContain("found 2 among 2 Machine records");
   });
 
   it("confirms lookup recovery across instances, handles flicker, and re-arms notifications", async () => {
