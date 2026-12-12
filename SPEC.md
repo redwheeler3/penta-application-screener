@@ -1766,10 +1766,6 @@ observations, persists notification/recovery state, and honours its pause switch
 is not highly available; host loss still requires operational recovery. The archived M19 record
 retains the full decision table and historical verification.
 
-Rexin Consulting Limited provides hosting for Penta's screener and will be the service provider
-for future co-ops that adopt it. Jeff will sign Fly's data processing agreement on behalf of Rexin
-for the Penta deployment.
-
 The following remain deliberate limits, not unfinished milestones:
 
 - No combined or merged committee ranking, comparison of private rankings, automatic application
