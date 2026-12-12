@@ -141,11 +141,12 @@ describe("watchdog alarms", () => {
     expect(alerts()).toHaveLength(1);
   });
 
-  it.each(["timeout", "HTTP 503"])("announces persistent lookup failure once: %s", async (failure) => {
+  it.each(["timeout", "HTTP 503", "no app Machine among 0 Machine records"])("announces persistent lookup failure once: %s", async (failure) => {
     vi.useFakeTimers();
     const { instance, createInstance, control, fetch, alerts, storage } = watchdog([suspended]);
     if (failure === "timeout") control.lookupError = new Error("The operation was aborted due to timeout");
-    else control.lookupStatus = 503;
+    if (failure === "HTTP 503") control.lookupStatus = 503;
+    if (failure === "no app Machine among 0 Machine records") control.machines = [];
     const startedAt = Date.now();
     await failedLookupPoll(instance);
     expect(alerts()).toEqual([]);
@@ -183,6 +184,26 @@ describe("watchdog alarms", () => {
     await failedLookupPoll(instance);
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(alerts()).toEqual([]);
+  });
+
+  it("retries an empty Machine list without alerting when the app Machine reappears", async () => {
+    vi.useFakeTimers();
+    const { instance, fetch, alerts } = watchdog([suspended]);
+    fetch.mockResolvedValueOnce(Response.json([]));
+    await failedLookupPoll(instance);
+    expect(fetch.mock.calls.filter(([url]) => url.endsWith("/machines"))).toHaveLength(2);
+    expect(alerts()).toEqual([]);
+  });
+
+  it("alerts immediately when multiple app Machines match and leaves them alone", async () => {
+    const unhealthy = { ...suspended, state: "started", checks: [{ status: "critical" }] };
+    const { instance, fetch, alerts } = watchdog([unhealthy, { ...unhealthy, id: "other" }]);
+    await instance.alarm();
+    expect(fetch.mock.calls.filter(([url]) => url.endsWith("/machines"))).toHaveLength(1);
+    expect(fetch.mock.calls.some(([url]) => url.endsWith("/restart"))).toBe(false);
+    expect(alerts()).toEqual([
+      "Fly watchdog: Expected one Fly app machine; found 2. Check Fly production configuration.",
+    ]);
   });
 
   it("confirms lookup recovery across instances, handles flicker, and re-arms notifications", async () => {
@@ -457,11 +478,13 @@ describe("watchdog alarms", () => {
     expect(alerts()).toHaveLength(1);
   });
 
-  it("alerts when no production machine can be identified", async () => {
-    const { instance, alerts } = watchdog([]);
+  it("clears an isolated empty Machine poll without sending a recovery alert", async () => {
+    vi.useFakeTimers();
+    const { instance, control, alerts } = watchdog([]);
+    await failedLookupPoll(instance);
+    control.machines = [suspended];
     await instance.alarm();
-    expect(alerts()).toHaveLength(1);
-    expect(alerts()[0]).toContain("found 0");
+    expect(alerts()).toEqual([]);
   });
 
   it("leaves a healthy suspended machine asleep without an alert", async () => {

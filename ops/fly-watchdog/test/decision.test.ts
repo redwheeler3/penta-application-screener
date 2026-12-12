@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  appMachine,
+  appMachines,
   hostRecovered,
   hostUnavailable,
   needsRestart,
@@ -22,7 +22,7 @@ const healthy: FlyMachine = {
 
 describe("watchdog decisions", () => {
   it("selects the app machine without a hard-coded machine id", () => {
-    expect(appMachine([{ ...healthy, config: { metadata: { fly_process_group: "worker" } } }, healthy])).toBe(healthy);
+    expect(appMachines([{ ...healthy, config: { metadata: { fly_process_group: "worker" } } }, healthy])).toEqual([healthy]);
   });
 
   it("recognizes Fly's partial configuration when the host is unavailable", () => {
@@ -34,7 +34,7 @@ describe("watchdog decisions", () => {
       incomplete_config: healthy.config,
       checks: undefined,
     };
-    expect(appMachine([unreachable])).toBe(unreachable);
+    expect(appMachines([unreachable])).toEqual([unreachable]);
     expect(hostUnavailable(unreachable)).toBe(true);
     expect(hostUnavailable({ ...unreachable, host_status: "unknown" })).toBe(true);
   });
@@ -59,10 +59,8 @@ describe("watchdog decisions", () => {
     }
   });
 
-  it("reports missing or ambiguous app machines instead of silently skipping recovery", () => {
-    expect(() => appMachine([])).toThrow(/found 0/);
-    expect(() => appMachine([{ ...healthy, config: null }])).toThrow(/found 0/);
-    expect(() => appMachine([healthy, { ...healthy, id: "other" }])).toThrow(/found 2/);
+  it("does not identify a Machine without app process-group metadata", () => {
+    expect(appMachines([{ ...healthy, config: null }])).toEqual([]);
   });
 
   it("ignores suspended, starting, healthy, and warning machines", () => {

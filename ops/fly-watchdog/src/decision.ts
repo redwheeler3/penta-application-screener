@@ -24,14 +24,10 @@ export function watchdogEnabled(value: string | undefined): boolean {
   return value !== "false";
 }
 
-export function appMachine(machines: FlyMachine[]): FlyMachine {
-  const candidates = machines.filter((machine) =>
+export function appMachines(machines: FlyMachine[]): FlyMachine[] {
+  return machines.filter((machine) =>
     (machine.config ?? machine.incomplete_config)?.metadata?.fly_process_group === "app",
   );
-  if (candidates.length !== 1) {
-    throw new Error(`Expected one Fly app machine; found ${candidates.length}. Check Fly production configuration.`);
-  }
-  return candidates[0];
 }
 
 export function hostUnavailable(machine: FlyMachine): boolean {

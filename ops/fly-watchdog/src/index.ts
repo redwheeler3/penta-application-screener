@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 
 import {
-  appMachine,
+  appMachines,
   hostRecovered,
   hostUnavailable,
   needsRestart,
@@ -98,7 +98,7 @@ export class FlyWatchdog extends DurableObject<Env> {
   }
 
   private async pollMachine(): Promise<void> {
-    let response: { status: number; body: string | null };
+    let response: { status: number; candidates: FlyMachine[] | null };
     try {
       response = await retryOnce(
         async () => {
@@ -109,7 +109,13 @@ export class FlyWatchdog extends DurableObject<Env> {
           if (shouldRetryLookupStatus(lookup.status)) {
             throw new Error(`HTTP ${lookup.status}.`);
           }
-          return { status: lookup.status, body: lookup.ok ? await lookup.text() : null };
+          if (!lookup.ok) return { status: lookup.status, candidates: null };
+          const machines = await lookup.json<FlyMachine[]>();
+          const candidates = appMachines(machines);
+          if (candidates.length === 0) {
+            throw new Error(`Fly returned no app Machine among ${machines.length} Machine records.`);
+          }
+          return { status: lookup.status, candidates };
         },
         FLY_LOOKUP_RETRY_DELAY_MS,
       );
@@ -118,11 +124,14 @@ export class FlyWatchdog extends DurableObject<Env> {
         cause: error,
       });
     }
-    if (response.body === null) {
+    if (response.candidates === null) {
       throw new Error(`Machine lookup failed (HTTP ${response.status}).`);
     }
+    if (response.candidates.length > 1) {
+      throw new Error(`Expected one Fly app machine; found ${response.candidates.length}. Check Fly production configuration.`);
+    }
 
-    const machine = appMachine(JSON.parse(response.body) as FlyMachine[]);
+    const [machine] = response.candidates;
     await this.notifyLookupRecovery();
     await this.ctx.storage.delete(LAST_ERROR_ALERT_AT_KEY);
     if (hostUnavailable(machine)) {
